@@ -1,0 +1,3379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ôn luyện & Kiểm tra Nhận thức Chính trị 2025</title>
+<style>
+  :root{
+    --primary:#0d6efd;
+    --q-blue:#e7f1ff;
+    --q-blue-text:#0b4ea2;
+    --correct-bg:#d4edda;
+    --correct-text:#155724;
+    --wrong-bg:#f8d7da;
+    --wrong-text:#721c24;
+  }
+  body{
+    margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    background:#f4f6f8; color:#222; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:14px;}
+  header{
+    background:var(--primary); color:#fff; padding:12px 16px; border-radius:8px; text-align:center;
+    font-size:1.15rem; font-weight:600;
+  }
+  .card{background:#fff; border-radius:10px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,0.06); margin-top:12px;}
+  h2{color:var(--q-blue-text); margin:0 0 8px 0; text-align:center;}
+  input[type=text], input[type=password]{
+    width:100%; padding:12px; margin:8px 0; border-radius:8px; border:1px solid #d1d7dd; font-size:1rem;
+  }
+  .btn{display:block; width:100%; padding:13px; margin:10px 0; border-radius:10px; border:0; font-size:1.05rem; cursor:pointer; background:var(--primary); color:#fff;}
+  .btn.secondary{background:#198754;}
+  .menu-buttons{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .menu-buttons .btn{width:100%; padding:12px;}
+  .hidden{display:none !important;}
+  /* Questions */
+  .questions { margin-top:8px; }
+  .question {
+    border-radius:10px; overflow:hidden; margin-bottom:12px; border:1px solid #e6eefc;
+    background:#fff;
+  }
+  .q-head {
+    background:var(--q-blue); color:var(--q-blue-text); padding:10px 12px; font-weight:700;
+  }
+  .q-body{padding:10px 12px;}
+  .choices{display:block; margin-top:8px;}
+  .choices label{
+    display:flex; align-items:center; gap:10px; padding:10px; border-radius:8px; margin-bottom:8px;
+    background:#fbfbfc; cursor:pointer; transition:background 0.12s;
+  }
+  .choices label:hover{background:#f0f4f9;}
+  .choices input[type=radio]{margin:0; width:18px; height:18px; flex-shrink:0;}
+  .label-text{flex:1; font-size:0.98rem;}
+  .label-correct{background:var(--correct-bg) !important; color:var(--correct-text) !important; font-weight:600;}
+  .label-wrong{background:var(--wrong-bg) !important; color:var(--wrong-text) !important; font-weight:600;}
+  .controls{display:flex; gap:10px; margin-top:12px;}
+  .controls .btn{flex:1;}
+  /* Responsive */
+  @media (max-width:600px){
+    .menu-buttons{grid-template-columns:1fr;}
+    .q-head { font-size:1rem; }
+    .choices label{padding:12px; font-size:15px;}
+    .btn{font-size:16px; padding:12px;}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>Ôn luyện & Kiểm tra Nhận thức Chính trị 2025</header>
+
+    <!-- LOGIN -->
+    <div id="loginCard" class="card">
+      <h2>Đăng nhập</h2>
+      <input id="username" type="text" placeholder="Tài khoản" autocomplete="username">
+      <input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password">
+      <button id="loginBtn" class="btn">Đăng nhập</button>
+      <p id="loginMsg" style="color:#b00020; margin:6px 0 0 0;"></p>
+    </div>
+
+    <!-- MENU -->
+    <div id="menuCard" class="card hidden">
+      <h2>Chọn chế độ</h2>
+      <div class="menu-buttons">
+        <button id="practiceBtn" class="btn">Ôn luyện (120 câu)</button>
+        <button id="examMenuBtn" class="btn">Kiểm tra (4 bộ)</button>
+      </div>
+      <div style="margin-top:8px;">
+        <button id="logoutBtn" class="btn secondary">Đăng xuất</button>
+      </div>
+    </div>
+
+    <!-- EXAM MENU -->
+    <div id="examCard" class="card hidden">
+      <h2>Chọn bộ đề (30 câu)</h2>
+      <div class="menu-buttons">
+        <button class="btn" data-set="1">Đề 1</button>
+        <button class="btn" data-set="2">Đề 2</button>
+        <button class="btn" data-set="3">Đề 3</button>
+        <button class="btn" data-set="4">Đề 4</button>
+      </div>
+      <div style="margin-top:10px;">
+        <button id="backToMenuFromExam" class="btn secondary">Quay lại</button>
+      </div>
+    </div>
+
+    <!-- QUIZ BOX -->
+    <div id="quizCard" class="card hidden">
+      <h2 id="quizTitle"></h2>
+      <div id="questionsContainer" class="questions" aria-live="polite"></div>
+
+      <div class="controls" id="controls">
+        <button id="submitExamBtn" class="btn hidden">Nộp bài</button>
+        <button id="backMenuBtn" class="btn secondary">Quay lại menu</button>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+/* ====== CONFIG ====== */
+const USER = "CAPITI";
+const PASS = "DKTD";
+const TOTAL = 120;
+const PER_SET = 30;
+
+/* ====== DATA (tạo 120 câu mẫu) ======
+   Replace this block with your real 120 questions array.
+   Structure:
+   allQuestions = [{number:1, content:"...", choices:[{label:"A",text:"..",isCorrect:true}, ...]}, ...]
+====================================*/
+const allQuestions = (function build(){
+  const a = [];
+  for(let i=1;i<=TOTAL;i++){
+    const mod = i % 4;
+    a.push({
+      "number": 1,
+    "content": "Theo đồng chí những nghị quyết nào được Bộ Chính trị xác định là “Bộ tứ trụ cột” tạo động lực mạnh mẽ đưa đất nước ta tiến lên trong kỷ nguyên mới, hiện thực hóa tầm nhìn Việt Nam phát triển, thu nhập cao vào năm 2045?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Nghị quyết số 57-NQ/TW ngày 22/12/2024; Nghị quyết số 3488- NQ/QƯTW ngày 29/01/2025; Nghị quyết số 66-NQ/TW ngày 30/4/2025; Nghị quyết số 68-NQ/TW ngày 04/5/2025.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Nghị quyết số 3488-NQ/QUTW ngày 29/01/2025; Nghị quyết số 59- NQ/TW ngày 24/01/2025; Nghị quyết số 66-NQ/TW ngày 30/4/2025; Nghị quyết số 68-NQ/TW ngày 04/5/2025.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Nghị quyết số 57-NQ/TW ngày 22/12/2024; Nghị quyết số 59-NQ/TW ngày 24/01/2025; Nghị quyết số 66-NQ/TW ngày 30/4/2025; Nghị quyết số 68- NQ/TW ngày 04/5/2025.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Nghị quyết số 57-NQ/TW ngày 22/12/2024; Nghị quyết số 59-NQ/TW ngày 24/01/2025; Nghị quyết số 66-NQ/TW ngày 30/4/2025; Nghị quyết số 69- NQ/TW ngày 04/5/2025.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "content": "Đồng chí cho biết một trong những mục tiêu “Đến năm 2030”, được xác định trong Nghị quyết số 57-NQ/TW, ngày 22/12/2024 của Bộ Chính trị về đột phá phát triển khoa học, công nghệ, đối mới sáng tạo và chuyển đổi số quốc gia?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tiềm lực, trình độ khoa học, công nghệ và đổi mới sáng tạo đạt mức tiên tiến ở nhiều lĩnh vực, tiệm cận nhóm dẫn đầu trong các nước có thu nhập cao.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Tiềm lực, trình độ khoa học, công nghệ và đôi mới sảng tạo đạt mức tiên tiến ở nhiều lĩnh vực quan trọng, thuộc nhóm dẫn đầu trong các nước có thu nhập trung bình cao; trình độ, năng lực công nghệ, đối mới sáng tạo của doanh nghiệp đạt mức trên trung bình của thế giới; một so lĩnh vực khoa học, công nghệ đạt trình độ quốc tế.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Tiềm lực, trình độ khoa học, công nghệ và đổi mới sáng tạo đạt mức tiên tiến ở nhiều lĩnh vực, thuộc nhóm dẫn đầu trong các nước có thu nhập trang bình; trình độ, năng lực công nghệ, đổi mới sáng tạo của doanh nghiệp đạt mức trung bình của thế giới.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Tiềm lực, trình độ khoa học, công nghệ và đổi mới sáng tạo đạt mức tiên tiến ở nhiều lĩnh vực, tiệm cận với các nước có thu nhập cao; trình độ, năng lực công nghệ, đổi mới sáng tạo của doanh nghiệp tương đương với nhóm dẫn đầu châu Á; một số lĩnh vực khoa học, công nghệ đạt trình độ châu Á.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "content": "Đồng chí cho biết một trong những mục tiêu “Đến năm 2030”, được xác định trong Nghị quyết số 57-NQ/TYV, ngày 22/12/2024 của Bộ Chính trị về đột phá phát triển khoa học, công nghệ, đổi mói sáng tạo và chuyển đổi sổ quốc gia?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quy mô kinh tế số đạt tối thiểu 30% GDP. Tỉ lệ sử dụng dịch vụ công trực tuyến của người dân và doanh nghiệp đạt trên 80%; giao dịch không dùng tiền mặt đạt 80%.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Quy mô kinh tế số đạt tối thiểu 25% GDP. Tỉ lệ sử dụng dịch vụ công trực tuyến của người dân và doanh nghiệp đạt trên 75%; giao dịch không dùng tiền mặt đạt 75%.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Quy mô kinh tế số đạt tối thiểu 40% GDP. Tỉ lệ sử dụng dịch vụ công trực tuyến của người dân và doanh nghiệp đạt trên 85%; giao dịch không dùng tiền mặt đạt 85%.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Quy mô kinh tế số đạt tối thiểu 45% GDP. Tỉ lệ sử dụng dịch vụ công trực tuyến của ngưòi dân và doanh nghiệp đạt trên 90%; giao dịch không dùng tiền mặt đạt 90%.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 4,
+    "content": "Nội dung nào dưói đây là mục tiêu trong \"Tầm nhìn đến năm 2045\" mà Nghị quyết số 57-NQ/TW, ngày 22/12/2024 của Bộ Chính trị về đột phá phát triển khoa học, công nghệ, đổi mói sáng tạo và chuyển đỗi số quốc gia, đã xác định?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Việt Nam có quy mô kinh tế số đạt tối thiểu 50% GDP; là một trong các trung tâm công nghiệp công nghệ số của khu vực và thế giới; thuộc nhóm 30 nước dẫn đầu thể giói về đổi mỏi sáng tạo, chuyển đổi số.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Việt Nam có quy mô kinh tế số đạt tối thiểu 60% GDP; là một trong các trung tâm công nghiệp công nghệ số dẫn đầu thế giới; thuộc nhóm 20 nước dẫn đầu thế giới về đồi mới sáng tạo, chuyển đổi số.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Việt\tNam có quy mô kinh tế số đạt tối thiểu 40% GDP; là một trong các trung tâm công nghiệp công nghệ số dẫn đầu khu vực; thuộc nhóm 40 nước dẫn đầu thế giới về đổi mới sáng tạo, chuyển đổi số.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Việt\tNam có quy mô kinh tế số đạt tối thiểu 55% GDP; thuộc nhóm 25 nước dẫn đầu thế giới về đổi mới sáng tạo, chuyến đổi số.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 5,
+    "content": "Nghị quyết số 57-NQ/TW, ngày 22/12/2024 của BỌ Chính trị về đột phá phát triển khoa học, công nghệ, đối mới sáng tạo và chuyến đổi số quốc gia, đã xác định nhiệm vụ, giải pháp nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khẩn trương, quyết liệt hoàn thiện thể chế; xoá bỏ mọi tư tưởng, quan niệm, rào cản đang cản trở sự phát triển; đưa thể chế thành một lợi thế cạnh tranh trong phát triển khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Tăng cường đầu tư, hoàn thiện hạ tầng cho khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số quốc gia.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Phát triển, trọng dụng nhân lực chất lượng cao, nhân tài đáp ứng yêu cầu phát triển khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số quốc gia.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Cả ba đáp án trên.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 6,
+    "content": "Đồng chí cho biết một trong những mục tiêu “Đến năm 2030”, được xác định trong Nghị quyết số 3488-NQ/QUTW, ngày 29/01/2025 của Quân ủy Trung ương về đột phá phát triển khoa học, công nghệ, đổi mói sáng tạo và chuyển đổi số trong Quân đội?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Có từ 10 đến 20 nhỏm nghiên cứu chuyên sâu trên các lĩnh vực KHCN trọng điểm, sổ lượng đơn đãng ký sảng chế, văn bằng bảo hộ sáng chế tăng trung bình 10%/năm. Tỷ lệ nhiệm vụ KHCN có kết quả nghiên cứu ứng dụng vào thực tiễn đạt trên 90%.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Có từ 10 đến 15 nhóm nghiên cứu chuyên sâu trên các lĩnh vực KHCN trọng điểm, số lượng đơn đăng ký sáng chế, văn bằng bảo hộ sáng chế tăng trung bình 8%/năm. Tỷ lệ nhiệm vụ KHCN có kết quả nghiên cứu ứng dụng vào thực tiễn đạt trên 85%.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Có khoảng 15 nhóm nghiên cứu chuyên sâu trên các lĩnh vực KHCN trọng điểm, số lượng đơn đăng ký sáng chế, văn bằng bảo hộ sáng chế tăng trung bình 9%/năm. Tỷ lệ nhiệm vụ KHCN có kết quả nghiên cứu úng dụng vào thực tiễn đạt trên 80%.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Có khoảng 25 nhóm nghiên cứu chuyên sâu trên các lĩnh vực KHCN trọng điểm, số lượng đơn đăng ký sáng chế, văn bằng bảo hộ sáng chế tăng trung bình 8%/năm. Tỷ lệ nhiệm vụ KHCN có kết quả nghiên cứu úng dụng vào thực tiễn đạt trên 85%.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 7,
+    "content": "Nội dung nào dưói đây là mục tiêu trong “Tầm nhìn đến năm 2045” mà Nghị quyết số 3488-NQ/QUTW, ngày 29/01/2025 của Quân ủy Trung ương về đột phá phát triển khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số trong Quân đội, đã xác định?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Từng bước làm chủ và ứng dụng hiệu quả các công nghệ chiến lược trong bảo đảm kỹ thuật, bảo đảm an toàn thông tin, thiết kế, chế tạo mới, cải tiến, hiện đại hóa VKTBKT công nghệ cao.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Làm chủ và ứng dụng hiệu quả các công nghệ chiến lược trong bảo đảm kỹ thuật, bảo đảm an toàn thông tin, thiết kế, chế tạo mới, cải liến, hiện đại hóa VKTBKT công nghệ cao.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Từng bước làm chủ các công nghệ chiến lược, có khả năng thiết kế, chế tạo ra những VKTBKT hiện đại, công nghệ cao.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Từng bước làm chủ các công nghệ nền, công nghệ lõi, tạo ra các sản phẩm VKTBKT hiện đại, công nghệ cao.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 8,
+    "content": "Nghị quyết số 57-NQ/TW, ngày 22/12/2024 của Bộ Chính trị có tiêu đề là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "về hội nhập quốc tế trong tình hình mới.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "về đột phá phát triển khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số quốc gia.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "về phát triển kinh tế tư nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "về đột phá phát triển khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số trong Quân đội.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 9,
+    "content": "Nghị quyết số 59-NQ/TW, ngày 24/01/2025 của Bộ Chính trị có tiêu đề là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "về hội nhập quốc tế trong tình hình mới.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "về đột phá phát triển khoa học, công nghệ, đổi mói sáng tạo và chuyển đổi số quốc gia.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "về phát triển kinh tế tư nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "về đổi mới công tác xây dựng và thi hành pháp luật đáp ứng yêu cầu phát triển đất nước trong kỷ nguyên mới.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 10,
+    "content": "Nghị quyết số 68-NQ/TYV, ngày 04/5/2025 của Bộ Chính trị có tiêu đề là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "về hội nhập quốc tế trong tình hình mới.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "về đột phá phát triển khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số quốc gia.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Về phát triến kỉnh tê tư nhân.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "về đổi mới công tác xây dựng và thi hành pháp luật đáp ứng yêu cầu phát triến đất nước trong kỷ nguyên mới.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 11,
+    "content": "Nghị quyết số 66-NQ/TW, ngày 30/4/2025 của Bộ Chính trị có tiêu đề là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "về phát triển kinh tế tư nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "về hội nhập quốc tế trong tình hình mói.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "về đột phá phát triển khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số quốc gia.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "về đổi mói công tác xây dựng và thi hành pháp luật đáp ứng yêu cầu phát triển đất nước trong kỷ nguyên mói.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 12,
+    "content": "Đồng chí cho biết một trong những mục tiêu “Đến năm 2030”, được xác định trong Nghị quyết số 68-NQ/TW, ngày 04/5/2025 của Bộ Chính trị về phát triển kinh tế tư nhân?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Phẩn đẩu có 2 triệu doanh nghiệp hoạt động trong nền lành tế, 20 doanh nghiệp hoạt động/nghìn dân. Có ít nhất 20 doanh nghiệp lớn tham gia chuỗi giá trị toàn cầu.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Phấn đấu có 3 triệu doanh nghiệp hoạt động trong nền kinh tế, 30 doanh nghiệp hoạt động/nghìn dân. Có ít nhất 30 doanh nghiệp lớn tham gia chuỗi giá trị toàn cầu.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Phấn đấu có 1 triệu doanh nghiệp hoạt động trong nền kinh tế, 10 doanh nghiệp hoạt động/nghìn dân. Có ít nhất 10 doanh nghiệp lớn tham gia chuỗi giá trị toàn cầu.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Phấn đấu có 5 triệu doanh nghiệp hoạt động trong nền kinh tế, 50 doanh nghiệp hoạt động/nghìn dân. Có ít nhất 50 doanh nghiệp lớn tham gia chuỗi giá trị toàn cầu.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 13,
+    "content": "Nội dung nào dưới đây là mục tiêu trong “Tầm nhìn đến năm 2045” mà Nghị quyết số 68-NQ/TW, ngày 04/5/2025 của Bộ Chính trị về phát triển kinh tế tư nhân, đã xác định?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Phấn đấu đến năm 2045 có ít nhất 2 triệu doanh nghiệp hoạt động trong nền kinh tế; đóng góp khoảng trên 50% GDP.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Phấn đấu đến năm 2045 có ít nhất 3 triệu doanh nghiệp hoạt động trong nền kinh tế; đóng góp khoảng trên 60% GDP.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Phấn đấu đến năm 2045 có ít nhất 4 triệu doanh nghiệp hoạt động trong nền kinh tế; đóng góp khoảng trên 70% GDP.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Phấn đấu đến năm 2045 có ít nhất 5 triệu doanh nghiệp hoạt động trong nền kinh tế; đóng góp khoảng trên 80% GDP.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 14,
+    "content": "Đồng chí cho biết một trong những mục tiêu “Đến năm 2030”, được xác định trong Nghị quyết số 66-NQ/TW, ngày 30/4/2025 của Bộ Chính trị về đổi mới công tác xây dựng và thi hành pháp luật đáp ứng yêu cầu phát triển đất nước trong kỷ nguyên mói?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Năm 2027, hoàn thành việc sửa đôi, bô sung, ban hành mới vẫn bản pháp luật bảo đảm cơ sở pháp lý đồng bộ cho hoạt động của bộ máy nhà nước theo mô hình chính quyền 3 cấp.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Năm 2027, hoàn thành những việc tháo gỡ “điểm nghẽn” do quy định của pháp luật.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Năm 2027, hoàn thành 50% số lượng văn bản pháp luật phục vụ hoạt động của bộ máy nhà nước theo mô hình chính quyền 3 cấp.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Năm 2027, hoàn thành 80% số lượng văn bản pháp luật phục vụ hoạt động của bộ máy nhà nước theo mô hình chính quyền 3 cấp.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 15,
+    "content": "Nội dung nào dưới đây là mục tiêu trong “Tầm nhìn đến năm 2045” mà Nghị quyết số 66-NQ/TW, ngày 30/4/2025 của Bộ Chính trị về đổi mới công tác xây dựng và thi hành pháp luật đáp ứng yêu cầu phát triển đất nước trong kỷ nguyên mói, đã xác định?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Việt Nam có hệ thống pháp luật chất lượng cao, hiện đại, tiệm cận chuẩn mực, thông lệ quốc tế tiên tiến và phù hợp với thực tiên đất nước.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Việt Nam có hệ thống pháp luật đạt chuẩn mực, thông lệ quốc tế tiên tiến.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Việt Nam có hệ thống pháp luật tiên tiến, hiện đại được thế giới công nhận.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Việt Nam có hệ thống pháp luật đạt chuẩn mực quốc tể và có tính nhân văn.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 16,
+    "content": "Phương châm của Đại hội đại biếu Đảng bộ Viện Khoa học và Công nghệ quân sự lần thứ VI, nhiệm kỳ 2025 - 2030 là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Đoàn kết - Dân chủ - Trí tuệ - Phát triển.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Đoàn kết - Dân chủ - Trách nhiệm - Trí tuệ - Phát triển.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Đoàn kết - Kỷ cương - Đột phá - Phát triển.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Đoàn kết - Dân chủ - Kỷ cương - Đột phá - Phát triển.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 17,
+    "content": "Đồng chí cho biết, một trong những chỉ tiêu chủ yếu trong giai đoạn 2025-2030, mà Nghị quyết Đại hội đại biểu Đảng bộ Viện Khoa học và Công nghệ quân sự lần thứ VI, nhiệm kỳ 2025 - 2030 đã xác định?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Có từ 4 đến 6 sản phẩm mới, tổ hợp vũ khí công nghệ cao mang tính chiến lược trang bị cho Quân đội; chuyển giao khoảng 250-300 chủng loại các sàn phẩm mới cho các đơn vị; có trên 90% sản phẩm được hoàn thiện, đủ điêu kiện sản xuất loạt “0” đưa vào trang bị, sử dụng thực tế tại đơn vị.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Có từ 5 đến 7 sản phẩm mới, tổ hợp vũ khí công nghệ cao mang tính chiến lược trang bị cho Quân đội; chuyển giao trên 300 chủng loại các sản phẩm mới cho các đơn vị; có trên 80% sản phẩm được hoàn thiện, đủ điều kiện sản xuất loạt “0” đưa vào trang bị, sử dụng thực tế tại đơn vị.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Có từ 7 sản phẩm mới, tổ hợp vũ khí công nghệ cao mang tính chiến lược trang bị cho Quân đội; chuyển giao trên 300 chủng loại các sản phẩm mới cho các đơn vị; có trên 80% sản phẩm được hoàn thiện, đủ điều kiện sản xuất loạt “0” đưa vào trang bị, sử dụng thực tế tại đơn vị.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Có từ 6 đến 8 sản phẩm mới, tố hợp vũ khí công nghệ cao mang tính chiến lược trang bị cho Quân đội; chuyển giao trên 300 chủng loại các sản phẩm mới cho các đơn vị; có trên 80% sản phẩm được .hoàn thiện, đủ điều kiện sản xuất loạt “0” đưa vào trang bị, sử dụng thực tế tại đơn vị.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 18,
+    "content": "Nghị quyết Đại hội đại biểu Đáng bộ Viện Khoa học và Công nghệ quân sự lần thứ VI, nhiệm kỳ 2025 - 2030 đã xác định khâu đột phá nào trong giai đoạn 2025-2030?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Chủ động tham mưu, đề xuất với Thủ trưởng BTTM, Thủ trưởng BQP về các sản phẩm chiến lược, công nghệ chiến lược và chuyển đổi số; tổ chức thực hiện thành công các đề tài, nhiệm vụ được giao bảo đảm đúng thời gian, chất lượng.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Tăng cường xây dựng chính quy, chấp hành kỷ luật, pháp luật.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Nâng cao chất lượng toàn diện đội ngũ cán bộ đáp ứng yêu cầu nhiệm vụ trong tình hình mới.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Cả 3 đáp án trên.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 19,
+    "content": "Theo đồng chí, một trong những yêu cầu quan trọng hàng đầu trong phòng, chống tệ nạn xã hội xâm nhập vào quân nhân hiện nay là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tăng cường công tác quản lý, kịp thời phát hiện và tiên quyết xử lý dứt điểm các trường hợp quân nhân tham gia tệ nạn xã hội.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Chủ động kiểm tra, nắm chắc tình hình nội bộ đơn vị, nhất là tình hình tư tưởng và các mối quan hệ của quân nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Xử lý nghiêm các trường họp vi phạm kỷ luật, pháp luật.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Nâng cao chất lượng xây dựng đon vị chính quy.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 20,
+    "content": "Một trong những yêu càu quan trọng hàng đầu trong phòng, chống tệ nạn xã hội xâm nhập vào quân nhân hiện nay là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tiến hành thường xuyên liên tục, kết họp chặt chẽ giữa “xây” và “chống”, lấy “xây” là chính.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Tích cực, chủ động, sáng tạo, linh hoạt, kịp thời trong phòng, chống tệ nạn xâm nhập vào đơn vị.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Kiên quyết xử lý nghiêm các trường hợp vi phạm kỷ luật, pháp luật nhằm tăng tính răn đe, cảnh tỉnh.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Tập trung xây dựng đơn vị có môi trường văn hóa lành mạnh.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 21,
+    "content": "Theo đồng chí, nội dung nào sau đây phản ánh đúng khái niệm \"Nâng cao năng lực chỉ huy, quản lý cho cán bộ ở đơn vị cơ sở\"?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Là quá trình tự học tập, rèn luyện của cán bộ nhằm tích lũy kinh nghiệm thực tiễn trong công tác chỉ huy, quản lý tại đơn vị cơ sở.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Là quá trình luân chuyển cán bộ giữa các vị trí công tác nhằm giúp họ tiếp cận thực tế đa dạng trong huấn luyện, sẵn sàng chiến đấu.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Là tổng hợp các biện pháp của cấp ủy, cản bộ chủ trì, cơ quam chức năng và các lực lượng liên quan tác động vào đội ngũ cán bộ nhằm trang bị hệ thống kiến thức, thái độ và kỹ năng quản lý, chỉ huy, góp phần giúp họ nâng cao phẩm chất, năng lực, hoàn thành tốt chức trách, nhiệm vụ được giao.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Là một nội dung trong công tác đảng, công tác chính trị nhằm phát hiện và quy hoạch cán bộ nguồn phục vụ cho nhiệm vụ xây dựng đơn vị chính quy, hiện đại.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 22,
+    "content": "Đồng chí cho biết một trong các nội dung nâng cao năng lực chỉ huy, quản lý cho đội ngũ cán bộ ở đon vị cơ sở đáp ứng yêu cầu xây dựng quân đội tinh, gọn, mạnh, tiến lên hiện đại?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Nâng cao thái độ, trách nhiệm cho đội ngũ cản bộ.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Nâng cao năng lực học tập, quán triệt.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Tích cực, tự giác học tập, rèn luyện về phẩm chất và năng lực.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Nâng cao tinh thần đoàn kết, tự phê bình và phê bình.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 23,
+    "content": "Một trong những giải pháp nâng cao năng lực chỉ huy, quản lý cho đội ngũ cán bộ ở đơn vị cơ sở đáp ứng yêu càu xây dựng quân đội tinh, gọn, mạnh, tiến lên hiện đại là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Nâng cao nhận thức, trách nhiệm và tầng cường sự lãnh đạo, chỉ đạo của cấp ủy, tổ chức đảng, chỉ huy các cấp trong nâng cao năng lực chỉ huy, quản lý cho đội ngũ cán bộ ở đơn vị cơ sở.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Quán triệt sâu sắc đường lối, quan điểm, chủ trương của Đảng, Quân ủy Trung ương, Bộ Quốc phòng về công tác cán bộ và xây dựng đội ngũ cán bộ quân đội trong thời kỳ mới.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Nắm vững và triển khai hiệu quả mục tiêu xây dựng đội ngũ cán bộ quân đội, nhất là cấp chiến dịch, chiến lược đáp ứng yêu cầu, nhiệm vụ trong tình hình mới.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Nắm vững và cụ thể hóa yêu cầu xây dựng đội ngũ cán bộ quân đội, nhất là cấp chiến dịch, chiến lược sát với đặc điểm đơn vị đáp úng yêu cầu, nhiệm vụ trong tình hình mới.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 24,
+    "content": "Một trong những giải pháp nâng cao năng lực chỉ huy, quản lý cho đội ngũ cán bộ ở đon vị cơ sở đáp ứng yêu cầu xây dựng Quân đội tinh, gọn, mạnh, tiến lên hiện đại là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tăng cường công tác kiểm tra, giám sát việc thực hiện điều lệnh, điều lệ ở các đơn vị cơ sở.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Đẩy mạnh công tác tuyên truyền, giáo dục truyền thống.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Tập trung nâng cao năng lực sử dụng công nghệ thông tin trong huấn luyện chiến đấu cho cán bộ.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Thường xuyên đối mới nội dung, đa dạng hóa hình thức, phương pháp nâng cao năng lực chỉ huy, quản lý cho đội ngũ cán bộ ở đơn vị cơ sở đáp ứng yêu cầu xây dựng Quân đội tinh, gọn, mạnh, tiến lên hiện đại.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 25,
+    "content": "Một trong những giải pháp nâng cao năng lực chỉ huy, quản lý cho đội ngũ cán bộ ở đơn vị cơ sở đáp ứng yêu cầu xây dựng Quân đội tinh, gọn, mạnh, tiến lên hiện đại là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tăng cường công tác kiểm tra, giám sát nội dung huấn luyện tại các đơn vị cơ sở theo kế hoạch của cấp trên.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Phát huy tính tích cực, tự giác, sáng tạo trong tự nâng cao năng lực chỉ huy, quản lý của đội ngũ cán bộ ở đơn vị cơ sở đáp ứng yêu cầu xây dựng Quân đội tinh, gọn, mạnh, tiến lên hiện đại.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Tập trung xây dựng hệ thống văn kiện huấn luyện - chiến đấu cho đội ngũ cán bộ cơ sở.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Đẩy mạnh công tác sơ kết, tổng kết điển hình tiên tiến, mô hình hay, cách làm sáng tạo, hiệu quả ở đơn vị cơ sở.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 26,
+    "content": "Năng lực chỉ huy, quản lý của cán bộ ở đơn vị cơ sở được biểu hiện qua những nội dung nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Năng lực tổ chức hội họp, khả năng xử lý văn bản chỉ đạo, hướng dẫn của cấp trên.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Kỹ năng tuyên truyền, giáo dục chính trị tư tưởng và phẩm chất đạo đức của cán bộ.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Trình độ kiến thức chỉ huy, quản lý; hệ thống kỹ năng chỉ huy, quản lý; thái độ chỉ huy, quản lý.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Năng lực điều hành huấn luyện, khả năng vận dụng điều lệnh.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 27,
+    "content": "Trong quan điểm về đạo đức cách mạng của Chủ tịch Hồ Chí Minh, phẩm chất quan trọng nhất, có tính bao trùm nhất, chi phối các phẩm chất đạo đức cách mạng khác là phẩm chất nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Có tinh thần quốc tế trong sáng.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Yêu thương con người.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Trung với nước, hiếu với dân.-",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Cần, kiệm, liêm, chính, chí công vô tư.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 28,
+    "content": "Biện pháp nào có ý nghĩa then chốt, quyết định đến việc học tập và làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh về thực hiện chuẩn mực đạo đức cách mạng của cán bộ, đảng viên trong Quân đội hiện nay?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tăng cường lãnh đạo, chỉ đạo của cấp ủy, tổ chức đảng, chính ủy, chỉnh trị viên, người chỉ huy, cơ quan chỉnh trị các cắp trong học tập và làm theo tư tưởng, đạo đức, phong cách Hồ Chi Minh về thực hiện chuẩn mực đạo đức cách mạng.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Nâng cao nhận thức, trách nhiệm của cán bộ, đảng viên, nhất là đội ngũ cán bộ chủ trì, chủ chốt các cấp.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Phát huy tính tích cực, tự giác của cán bộ, đảng viên.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Thường xuyên đổi mới, nâng cao hiệu quả công tác tuyên truyền, giáo dục.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 29,
+    "content": "Yêu cầu đầy mạnh học tập và làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh về thực hiện chuẩn mực đạo đức cách mạng của cán bộ, đảng viên trong quân đội hiện nay?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quán triệt sâu sắc quan điểm của Đảng, của Quân ủy Trung ương về công tác xây dựng, chỉnh đốn Đảng, phát huy phẩm chất “Bộ đội Cụ Hồ”, kiên quyết đấu tranh chống chủ nghĩa cá nhân trong tình hình mới.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Phát huy tinh thần tích cực, tự giác tu dưỡng, rèn luyện của đội ngũ cán bộ, đảng viên về thực hiện chuẩn mực đạo đức cách mạng đáp ứng yêu cầu nhiệm vụ trong tinh hình mới.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Phát huy sức mạnh tổng họp của các tổ chức, lực lượng trong cơ quan, đơn vị vào thực hiện chuẩn mực đạo đức cách mạng của cán bộ, đảng viên trong quân đội hiện nay",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Cả 3 đáp án trên.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 30,
+    "content": "Đồng chí cho biết nội dung quy định chuẩn mực đạo đức cách mạng của cán bộ, đảng viên trong giai đoạn mới?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Yêu nước, tôn trọng Nhân dân, tuyệt đối trung thành với Đảng, với To quốc; bản lĩnh, đổi mới, sảng tạo, hội nhập; cần, kiệm, liêm, chính, chí công vô tư; đoàn kết, kỷ cương, tình thương, trách nhiệm; gương mẫu, khiêm tổn, tu dưỡng rèn luyện, học tập suốt đời",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Yêu nước, tôn trọng Nhân dân, trung thành với Đảng, Tổ quốc; cần, kiệm, liêm, chính; gương mẫu, tu dưỡng, học tập suốt đời.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Yêu nước, trung thành với Đảng, gương mẫu trong công tác; cần, kiệm, liêm, chính, chí công vô tư; đối mới, sáng tạo, dám chịu trách nhiệm; rèn luyện tác phong, lối sống, tác chiến.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Yêu nước, tôn trọng Nhân dân, trung thành với lý tưởng cách mạng; cần, kiệm, liêm, chính, chí công vô tư; gương mẫu, khiêm tốn, học tập thường xuyên.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 31,
+    "content": "Tư tưởng Hồ Chí Minh về tự phê bình và phê bình được thể hiện đầy đủ qua những nội dung nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tư tưởng Hồ Chí Minh về vị trí, vai trò của tự phê bình và phê bình; tư tưởng Hồ Chí Minh về mục đích, thái độ, động cơ tự phê bình và phê bình.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Tư tưởng Hồ Chí Minh về vị trí, vai trò của tự phê bình và phê bình; tư tưởng Hồ Chí Minh về mục đích của tự phê bình và phê bình; tư tưởng Hồ Chí Minh về phương pháp tự phê bình và phê bình.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Tư tưởng Hồ Chỉ Minh về: Vị trí, vai trò, tầm quan trọng của tự phê bình và phê bình; mục đích của tự phê bình và phê bình; thái độ, động cơ khi tiến hành tự phê bình và phê bình; phương pháp tự phê bình và phê bình.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Tư tưởng Hồ Chí Minh về mục đích, phương pháp tự phê bình và phê bình.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 32,
+    "content": "Một trong nhũng giải pháp đẩy mạnh học tập và làm theo tư tưởng Hồ Chí Minh về tự phê bình và phê bình trong Quân đội nhân dân Việt Nam hiện nay là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tăng cường công tác kiểm điểm hằng năm ở từng cấp ủy, chi bộ, coi đó là hình thức bắt buộc để đánh giá cán bộ.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Duy trì nghiêm chế độ sinh hoạt chi bộ, trong đó lấy phê bình cá nhân làm trọng tâm để giữ vững nguyên tắc tập trang dân chủ.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Tăng cường sự lãnh đạo, chỉ đạo của cấp ủy, tổ chức đảng, chính ủy, chỉnh trị viên, người chỉ huy và cơ quan chính trị các cấp đối với việc đẩy mạnh học tập và làm theo tư tưởng Hồ Chỉ Minh về tự phê bình và phê bình trong Ouân đội nhân dân Việt Nam hiện nay",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Học tập và làm theo tư tưởng Hô Chí Minh vê tự phê bình và phê bình phải được tiến hành thường xuyên, liên tục.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 33,
+    "content": "Một trong những giải pháp đẩy mạnh học tập và làm theo tư tưỏng Hồ Chí Minh về tự phê bình và phê bình trong Quân đội nhân dân Việt Nam hiện nay là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Nêu cao vai trò tiền phong, gương mẫu của đội ngữ cán bộ, đảng viên và tỉnh tích cực, chủ động, tự giác của cán bộ, chiến sĩ trong đẩy mạnh học tập và làm theo tư tưởng Hồ Chỉ Minh về tự phê bình và phê bình trong Quân đội nhân dân Việt Nam hiện nay.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Phát huy tính tiền phong, gương mẫu của cán bộ, đảng viên về học tập và làm theo tư tưởng Hồ Chí Minh.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Học tập và làm theo tư tưởng Hồ Chí Minh về tự phê bình và phê bình phải được tiến hành thường xuyên, liên tục.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Xây dựng môi trường văn hóa quân sự phong phú, lành mạnh.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 34,
+    "content": "Thông tư số 122/2024/TT-BQP, ngày 31/12/2024 quy định về nội dung gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quv định về thực hiện dân chủ ở cơ sở trong QĐND Việt Nam.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Quy định về xây dựng và thực hiện quy chế dân chủ cơ sở tại nơi làm việc trong doanh nghiệp Quân đội.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Quy định về tổ chức và hoạt động của Hội đồng quân nhân trong QĐND Việt Nam",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Quy định về hoạt động tổ chức quần chúng trong QĐND Việt Nam.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 35,
+    "content": "Đồng chí cho biết Thông tư số 122/2024/TT-BQP ngày 31/12/2024 gồm bao nhiêu chương, điều?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "06 chương, 61 điều",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "05 chương, 61 điều",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "06 chương, 51 điều",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "05 chương, 51 điều",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 36,
+    "content": "Thông tư số 122/2024/TT-BQP ngày 31/12/2024 của Bộ quốc phòng quy định về thực hiện dân chủ ở cơ sở trong QĐND Việt Nam, có quy định thế nào về sinh hoạt đối thoại dân chủ?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Sinh hoạt đối thoại dân chủ do cơ quan cấp trên chỉ đạo, tổ chức, cấp cơ sở mỗi tháng 2 lần, cấp trên cơ sở mỗi quý 2 lần, cấp trực thuộc Bộ Quốc phòng 6 tháng 2 lần.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Sinh hoạt đối thoại dân chủ do cơ quan cấp trên chỉ đạo, tổ chức, cấp cơ sở mỗi quý 1 lần, cấp trên cơ sở 6 tháng 1 lần.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Sinh hoạt đối thọai dân chủ do cấp ủy, chỉ huy cơ quan, đơn vị tổ chức. Cấp cơ sở mỗi tháng 1 lần, cấp trên cơ sở mỗi quỷ 1 lần, cấp trực thuộc Bộ Quốc phòng 6 tháng 1 lần.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Sinh hoạt đối thọai dân chủ do cơ quan cấp trên chỉ đạo, tổ chức, cấp cơ sở mỗi quý 2 lần, cấp trên cơ sở 6 tháng 2 lần.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 37,
+    "content": "Thông tư số 122/2024/TT-BQP ngày 31/12/2024 của Bộ quốc phòng quy định về thục hiên dân chủ ở sơ sở trong QĐND Việt Nam, có quy định thế nào về số lượng ủy viên hội đồng quân nhân?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Cơ quan, đơn vị có quấn sẻ đến 60 người, bầu từ 03 đến 05 ủy viên; trên 60 người, bầu không quá á 09 ủy viên.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Cơ quan, đơn vị có quân số đến 50 người, bầu từ 03 đến 05 ủy viên; trên 50 người, bầu không quá 09 ủy viên.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Cơ quan, đơn vị có quân số đến 60 người, bầu từ 05 đến 07 ủy viên; trên 60 người, bàu không quá 11 ủy viên.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Cơ quan, đor vị( có quân số đến 70 ngưòi, bầu từ 03 đến 05 ủy viên; trên 70 người, bầu không quá 09 ủy viên.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 38,
+    "content": "Thông tự số 122/2024/TT-BQP ngày 31/12/2024 của Bộ quốc phòng quy định về Ịhực hiện dân chủ ở cơ sở trong QĐND Việt Nam, có quy định thế nào về số lượng ủy viên hội đồng quân nhân?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Chủ tịch, phó chủ tịch hội đồng quân nhân do đại hội quân nhân bầu trong số ủy viên bằng hình thức giơ tay biểu quyết.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Chủ tịch, phó chủ tịch hội đồng quân nhân do đại hội quân nhân bầu trong so ủy viên bằng hình thức bỏ phiếu kín. Không cơ cẩu chủ tịch hội đồng quân nhân là cấp trưởng hoặc bí thư cấp ủy.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Chủ tịch, phó chủ tịch hội đồng quân nhân do cấp trên chỉ định. Nên cơ cấu chủ tịch hội đồng quân nhân là cấp trưởng hoặc bí thư cấp ủy.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Chủ tịch, phó chủ tịch hội đồng quân nhân do cấp trên chỉ định. Cơ cấu chủ tịch hội đồng quân nhân là cấp trưởng hoặc bí thư cấp ủy.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 39,
+    "content": "Mục đích nâng cao nhận thức, trách nhiệm của quân nhân đối vói gia đình,đon vị, đồng chí, đồng đội?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Nhằm xây dựng ý chí, quyết tâm cho mỗi quân nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Nhằm xây dựng ỷ chỉ; quyết tâm và hành động tích cực cho mỗi quân nhân sẵn sàng nhận và hoàn thành mọi nhiệm vụ được giao; góp phần tích cực vào việc giữ vững sự ổn định và xây dựng đơn vị vững mạnh về chính trị, tư tưởng và tô chức.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Nhằm xây dựng ý chí, quyết tâm và hành động tích cực cho mỗi quân nhân.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 40,
+    "content": "Sự cần thiết nâng cao nhận thức, trách nhiệm của quân nhân đối vói gia đình, đơn vị, đồng chí, đồng đội?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Từ vị trí, ý nghĩa, tầm quan trọng của gia đình, đơn vị, đồng chí, đồng đội",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Từ yêu cầu xây dựng Quân đội trong tình hình mới.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Từ thực trạng nhận thức, trách nhiệm và thực trạng nâng cao nhận thức, trách nhiệm của quân nhân đối với gia đình, đơn vị, đồng chí, đồng đội trong giai đoạn hiện nay.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Cả 3 đáp án trên.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 41,
+    "content": "Yêu cầu nâng cao nhận thức, trách nhiệm của quân nhân đối với gia đình, đon vị, đồng chí, đồng đội là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Gắn chặt việc nâng cao nhận thức, trách nhiệm của quân nhân đối với gia đình, đơn vị, đồng chí, đồng đội với triển khai thực hiện nhiệm vụ chính trị ở đơn vị.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Xác định rõ trách nhiệm của quân nhân đối với gia đình, đon vị, đồng chí, đong đội.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Xác định rõ trách nhiệm của quân nhân đối với đơn vị và xã hội.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Làm tốt công tác tuyên truyền, giáo dục chí",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 42,
+    "content": "Theo đồng chí, để nâng cao nhận thức quân nhân đối với gia đình, đồng chí, đồng đội, các cơ quan cần thực hiện giải pháp nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Thường xuyên tạo sự thống nhất trong cấp ủy, chỉ huy nhằm nâng cao năng lực lãnh đạo và sức chiến đấu.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Thường xuyên tạo sự thống nhất trong cấp ủy, chỉ huy cách thức xây dựng tập thể đoàn kết.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Tăng cường mối quan hệ giữa địa phương và gia đình quân nhân",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Tăng cường mối quan hệ giữa đơn vị với địa phương và gia đình quân nhân",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 43,
+    "content": "Luật sửa đổi, bổ sung một số điều của Luật Sĩ quan QĐND Việt Nam được Quốc hội khóa XV thông qua ngày 28/11/2024 tại Kỳ họp thứ 8, có hiệu lực từ khi nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Có hiệu lực thi hành từ ngày 01/6/2025.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Có hiệu lực thi hành từ ngày 01/12/2025.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Có hiệu lực thỉ hành từ ngày 01/12/2024.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Có hiệu lực thi hành từ ngày 01/3/2025.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 44,
+    "content": "Luật sửa đổi, bổ sung một số điều của Luật Sĩ quan QĐND Việt Nam được Quốc hội khóa XV thông qua ngày 28/11/2024 tại Kỳ họp thứ 8, bao gồm bao nhiêu điều?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "30 điều.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "50 điều.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "5 điều.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "3 điều.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 45,
+    "content": "Luật sửa đổi, bổ sung một số điều của Luật Sĩ quan QĐND Việt Nam đưọc Quốc hội khóa XV thông qua ngày 28/11/2024 tại Kỳ họp thứ 8, quy định hạn tuổi cao nhất của sĩ quan cấp úy phục vụ tại ngũ như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "50 tuổi.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "48 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "52 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "49 tuổi.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 46,
+    "content": "Luật sửa đổi, bổ sung một số điều của Luật Sĩ quan QĐND Việt Nam được Quốc hội khóa XV thông qua ngày 28/11/2024 tại Kỳ họp thứ 8, quy định hạn tuổi cao nhất của sĩ quan cấp bậc trung tá phục vụ tại ngũ như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "55 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "54 tuổi.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "53 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "52 tuổi.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 47,
+    "content": "Luật sửa đổi, bổ sung một số điều của Luật Sĩ quan QĐND Việt Nam đưọc Quốc hội khóa XV thông qua ngày 28/11/2024 tại Kỳ họp thứ 8, quy định hạn tuổi cao nhất của sĩ quan cấp bậc thượng tá phục vụ tại ngũ như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "57 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "55 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "54 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "56 tuổi.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 48,
+    "content": "Luật sửa đổi, bổ sung một số điều của Luật Sĩ quan QĐND Việt Nam đưọc Quốc hội khóa XV thông qua ngày 28/11/2024 tại Kỳ họp thử 8, quy định hạn tuổi cao nhất của sĩ quan cấp bậc đại tá phục vụ tại ngũ nliư thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "58 tuổi",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "57 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "56 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "59 tuổi.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 49,
+    "content": "Luật sữa đổi, bổ sung một số điều của Luật Sĩ quan QĐND Việt Nam đưọc Quốc hội khóa XV thông qua ngày 28/11/2024 tại Kỳ họp thứ 8, có bố sung quy định về chế độ nghỉ của sĩ quan?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Sĩ quan do yêu cầu nhiệm vụ mà không được hổ trí nghỉ hằng năm thì ngoài tiền lương còn được thanh toán thêm một khoản tiền bằng tiền lương cho những ngày không nghỉ.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Sĩ quan do yêu cầu nhiệm vụ mà không được bố trí nghỉ hằng năm thì được bố trí nghỉ bù số ngày không nghỉ vào năm tiếp theo.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Sĩ quan do yêu càu nhiệm vụ mà không được bố trí nghỉ hằng năm thì được thanh toán thêm một khoản tiền, bằng 0,5 lần tiền lương cho những ngày không nghỉ.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Sĩ quan do yêu cầu nhiệm vụ mà không được bố trí nghỉ hằng năm thì được thanh toán thêm một khoản tiền, bằng 2 lần tiền lương cho những ngày không nghỉ.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 50,
+    "content": "Luật Đường bộ và Luật Trật tự, an toàn giao thông đường bộ năm 2024 được Quốc hội khóa XV thông qua ngày 27/6/2024 tại Kỳ họp thứ 7, có hiệu lực thi hành từ khi nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Có hiệu lực thi hành từ ngày 01/6/2025.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Có hiệu lực thi hành từ ngày 01/7/2025.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Có hiệu lực thỉ hành từ ngày 01/01/2025.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Có hiệu lực thi hành từ ngày 01/6/2025.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 51,
+    "content": "Theo quy định của Luật Trật tự, an toàn giao thông đường bộ năm 2024, ngưòi lái xe mô tô hai bánh, xe gắn máy chỉ đưọc chở một ngưòi, trừ trường họp nào sau đây thì đưọc chở tối đa hai ngưòi?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Trẻ em dưới 15 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Trẻ em dưới 10 tuổi.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Trẻ em dưới 12 tuối.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Trẻ em dưới 13 tuổi.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 52,
+    "content": "Thông tư số 143/2023/TT-BQP ngày 27/12/2023 của Bộ Quốc phòng giải thích vi phạm kỷ luật nghiêm trọng là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Là những hành vi phạm pháp luật Nhà nước, kỷ luật Quân đội gây dư luận xấu, làm ảnh hưởng xấu đến hình ảnh, uy tín của Quân đội và của cơ quan, đơn vị, tổ chức.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Là vi phạm có tính chất, mức độ, tác hại lớn; gây dư luận xấu, làm ảnh hưởng xẩu đến hình ảnh, uy tín của Quân đội và của cơ quan, đơn vị, to chức.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Là những hành vi phạm pháp luật Nhà nước, kỷ luật Quân đội gây dư luận xấu, làm ảnh hưởng xấu đến hình ảnh, uy tín của Quân đội.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Là vi phạm có tính chất, mức độ, tác hại lớn đối với Quân đội.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 53,
+    "content": "Đồng chí cho biết, hiện nay trong Quân đội nhân dân Việt Nam áp dụng những hình thức kỷ luật nào đối vói sĩ quan?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiển trách, cảnh cảo, hạ bậc lương, giáng chức, cách chức, giảng cấp bậc quân hàm, tước quân hàm sĩ quan, tước danh hiệu quân nhân.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Khiển trách, cảnh cáo, hạ bậc lương, cách chức, giáng cấp bậc quân hàm, tước quân hàm, tước danh hiệu quân nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Khiển trách, cảnh cáo, hạ bậc lương, giáng chức, cách chức, tước danh hiệu quân nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Khiển trách, cảnh cáo, giáng chức, cách chức, giáng cấp bậc quân hàm, tước danh hiệu quân nhân.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 54,
+    "content": "Đồng chí cho biết, hiện nay trong Quân đội nhân dân Việt Nam áp dụng những hình thức kỷ luật nào đối với quân nhân chuyên nghiệp?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiển trách, cảnh cáo, giáng chức, cách chức, giáng cấp bậc quân hàm, tước danh hiệu quân nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Khiển trách, cảnh cáo, hạ bậc lương, cách chức, giáng cấp bậc quân hàm, tước quân hàm.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Khiển trách, cảnh cáo, hạ bậc lương, cách chức, tước danh hiệu quân nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Khiển trách, cảnh cảo, giảng chức, cách chức, hạ bậc lương, giáng cấp bậc quân hàm, tước danh hiệu quân nhân.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 55,
+    "content": "Theo Thông tư số 143/2023/TT-BQP ngày 27/12/2023 của Bộ Quốc phòng: Báo cáo sai, báo cáo không lập thòi, không báo cáo nếu vi phạm như thế nào thì bị kỷ luật từ hạ bậc lương, giáng chức, cách chức đến giáng cấp bậc quân hàm?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Đã bị xử lý kỷ luật mà còn vi phạm; bản thân đang thực hiện nhiệm vụ quan trọng; trong khu vực có tình hình an ninh chính trị mất ổn định.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Nếu vi phạm một trong các trường hợp sau: Đã bị xử lý kỷ luật mà còn vi phạm; gây ảnh hưởng đến việc hoàn thành nhiệm vụ của đon vị hoặc ảnh hưởng",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Đã bị xử lý kỷ luật mà còn vi phạm; gây ảnh hưởng đến việc hoàn thành nhiệm vụ của đơn vị hoặc ảnh hưởng xấu đến uy tín, danh dự người khác; trong huấn luyện, sẵn sàng chiến đấu, tham gia diễn tập và thực hiện các nhiệm vụ khác.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Nếu vỉ phạm một trong các trường hợp sau: Đã bị xử lý kỷ luật mà còn vi phạm; gây ảnh hưởng đến việc hoàn thành nhiệm vụ của đơn vị hoặc ảnh hưởng xẩu đến uy tín, danh dự người khác; bản thân đang thực hiện nhiệm vụ quan trọng; trong khu vực cỏ tình hình an ninh chính trị mất ổn định.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 56,
+    "content": "Theo Thông tư số 143/2023/TT-BQP ngày 27/12/2023 của Bộ Quốc phòng: uống rượu, bia trong giờ làm việc và say rượu, bia nếu vi phạm như thế nào thì bị kỷ luật từ hạ bậc lương, giáng chức, cách chức đến giáng cấp bậc quân hàm?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Lôi kéo ngưòi khác tham gia; say rượu, bia khi đang thực hiện nhiệm vụ; làm mất đoàn kết nội bộ cơ quan, đơn vị; làm mất trật tự công cộng, mất đoàn kết quân dân gây hậu quả nghiêm trọng.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Nếu vi phạm một trong các trường hợp sau: Đõ bị xử lý kỷ luật mà cồn vỉ phạm; lôi kéo người khác tham gia; say rượu, bia khi đang thực hiện nhiệm vụ; làm mất đoàn kết nội bộ cơ quan, đon vị; say rượu, bia làm mất trật tự công cộng, mất đoàn kết quân dân gây hậu quả chưa đến mức nghiêm trọng.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Đã bị xử lý kỷ luật mà còn vi phạm; say rượu, bia khi đang thực hiện nhiệm vụ; làm mất đoàn kết nội bộ cơ quan, đon vị; say rượu, bia làm mất trật tự công cộng, mất đoàn kết quân dân gây hậu quả chưa đến mức nghiêm trọng.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Nếu vi phạm một trong các trường hợp sau: Đã bị xử lý kỷ luật mà còn vi phạm; lôi kéo người khác tham gia; say rượu, bia khi đang thực hiện nhiệm vụ; làm mất đoàn kết nội bộ cơ quan, đơn vị; say rượu, bia làm mất trật tự công cộng, mất đoàn kết quân dân gây hậu quả nghiêm trọng.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 57,
+    "content": "Theo Thông tư số 143/2023/TT-BQP ngày 27/12/2023 của Bộ Quốc phòng: Kỷ luật từ cảnh cáo, hạ bậc lưong, giáng chức, cách chức đến giáng cấp bậc quân hàm, tước quân hàm sĩ quan đối vói vắng mặt trái phép nếu vi phạm những trường họp nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Nếu vi phạm một trong các trường hợp sau: Là chỉ huy; đã bị xử lý kỷ luật mà còn vi phạm; lôi kẻo người khác tham gia; trong sẵn sàng chiến đấu; gây ảnh hưởng đến việc thực hiện nhiệm vụ của đơn vị.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Là chỉ huy; lôi kéo người khác tham gia; trong sẵn sàng chiến đấu; gây ảnh hưởng đến việc thực hiện nhiệm vụ của đon vị.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Là chỉ huy; lôi kéo người khác tham gia; gây ảnh hưởng đến việc thực hiện nhiệm vụ của đơn vị.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Nếu vi phạm một trong các trường hợp sau: Là chỉ huy; đã bị xử lý kỷ luật mà còn vi phạm; lôi kéo người khác tham gia; trong huấn luyện, sẵn sàng chiến đấu.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 58,
+    "content": "Theo Thông tư số 143/2023/TT-BQP ngày 27/12/2023 của Bộ Quốc phòng: Không chấp hành mệnh lệnh hoặc không thực hiện nhiệm vụ khi ngưòi chỉ huy trực tiếp hoặc cấp có thẩm quyền giao sẽ bị xử lý kỷ luật từ hạ bậc lương, giáng chức, cách chức, giáng cấp bậc quân hàm, tưóc quân hàm sĩ quan đến tưóc danh hiệu quân nhân, buộc thôi việc, trong trường họp nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Là chỉ huy; lôi kéo người khác tham gia; trong sẵn sàng chiến đấu; đã bị xử lý kỷ luật mà còn vi phạm; gây hậu quả chưa đến mức nghiêm trọng.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Nếu vi phạm một trong các trường họp sau: Lôi kéo người khác tham gia; trong sẵn sàng chiến đấu; đã bị xử lý kỷ luật mà còn vi phạm.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Nếu vi phạm một trong các trường họp sau: Là chỉ huy; lôi kéo người khác tham gia; trong sẵn sàng chiến đẩu; đã bị xử lý kỷ luật mà còn vi phạm; gây hậu quả nghiêm trọng.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Nếu vi phạm một trong các trường họp sau: Là chỉ huy; lôi kéo người khác tham gia; trong thực hiện nhiệm vụ được giao; đã bị xử lý kỷ luật mà còn vi phạm; gây hậu quả nghiêm trọng.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 59,
+    "content": "Theo Bô luât Hình sư năm 2015, pham tôi đánh bac thuôc môt trong những trường họp nào thì bị phạt tù từ 03 năm đến 07 năm?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Có tính chất chuyên nghiệp. Tiền hoặc hiện vật dùng đánh bạc trị giá 100.000.000 đồng trở lên. Sử dụng mạng internet, mạng máy tính, mạng viễn thông, phương tiện điện tử để phạm tội. Tái phạm nguy hiểm.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Có tính chất chuyên nghiệp. Tiền hoặc hiện vật dùng đánh bạc trị giá 50.000.000 đồng trở lên. Sử dụng mạng internet, mạng máy tính,\tmạng viễn thông, phương tiện điện tử để phạm tội.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Có tính chất chuyên nghiệp. Tiền hoặc hiện vật dùng đánh bạc trị giá 100.000.000 đồng trở lên. Sử dụng mạng internet, mạng máy tính, mạng viễn thông, phương tiện điện tử để phạm tội.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Có tính chất chuyên nghiệp. Tiền hoặc hiện vật dùng đánh bạc trị giá 50.000.000 đồng trở lên. Sử dụng mạng internet, mạng máy tính, mạng viễn thông, phương tiện điện tử đê phạm tội. Tái phạm nguy hiểm.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 60,
+    "content": "Bộ luật Hình sự năm 2015 quy định: Phạt tiền từ 50.000.000 đồng đến 300.000.000 đồng hoặc phạt tù từ 01 năm đến 05 năm đối vói hành vi tổ chức đánh bạc hoặc gá bạc trái phép, thuộc trường họp nào sau đây?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tổng số tiền, hiện vật dùng đánh bạc trong cùng 01 lần trị giá 10.000.000 đồng trở lên.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Tổng số tiền, hiện vật dùng đánh bạc trong cùng 01 lần trị giả 20.000.000 đồng trở lên.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Tổng số tiền, hiện vật dùng đánh bạc trong cùng 01 lần trị giá 50.000.000 đồng trở lên.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Tổng số tiền, hiện vật dùng đánh bạc trong cùng 01 lần trị giá 100.000.000 đồng trở lên.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 61,
+    "content": "Theo Thông tư số 143/2023/TT-BQP ngày 27/12/2023 của Bộ Quốc phòng: Đánh bạc, tố chức đánh bạc, gá bạc trái phép, cho vay nặng lãi dưới bất cử hình thức nếu vi phạm trường hợp nào dưới đây thì bị kỷ luật từ hạ bậc lương, giáng chức, cách chức đến giáng cấp bậc quân hàm?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Là chỉ huy.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Là quân nhân.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Tất cả cán bộ, nhân viên, chiến sĩ, lao động họp đồng.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Là chỉ huy cơ quan, đơn vị từ cấp tiểu đoàn (và tương đương) trở lên.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 62,
+    "content": "Theo Bộ luật Hình sự năm 2015, vi phạm pháp luật về hóa đơn, chứng từ thuộc trưòng họp nào dưói đây thì bị phạt tiền từ 200.000.000 đồng đến 500.000.000 đồng hoặc phạt tù từ 01 năm đến 05 năm?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Hóa đơn, chứng từ ở dạng phôi từ 100 số trở lên hoặc hóa đơn, chứng từ đã ghi nội dung từ 30 số trở lên.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Hóa đơn, chứng từ ở dạng phôi từ 50 số trở lên hoặc hóa đơn, chứng từ đã ghi nội dung từ 10 số trở lên.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Hóa đơn, chứng từ ở dạng phôi từ 50 số trở lên hoặc hóa đơn, chúng tù’ đã ghi nội dung từ 20 số trở lên.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Hóa đơn, chứng từ ở dạng phôi từ 100 số trở lên hoặc hóa đơn, chứng từ đã ghi nội dung từ 50 số trở lên.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 63,
+    "content": "Theo Bộ luật Hình sự năm 2015, vi phạm pháp luật về hóa đon, chứng từ thuộc trường họp nào dưới đây thì bị phạt tiền từ 200.000.000 đồng đến 500.000.000 đồng hoặc phạt tù từ 01 năm đến 05 năm?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Gây thiệt hại cho ngân sách nhà nước 50.000.000 đồng trở lên.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Gây thiệt hại cho ngân sách nhà nước 20.000.000 đồng trở lên.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Gây thiệt hại cho ngân sách nhà nước 100.000.000 đồng trở lên.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Gây thiệt hại cho ngân sách nhà nước 200.000.000 đồng trở lên.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 64,
+    "content": "Theo Bộ luật Hình sự năm 2015, vi phạm pháp luật về hóa đon, chúng từ thuộc trường họp nào dưói đây thì bị phạt tiền từ 200.000.000 đòng đến 500.000.000 đồng hoặc phạt tù từ 01 năm đến 05 năm?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Thu lợi bất chính 50.000.000 đồng trở lên.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Thu lọi bất chỉnh 100.000.000 đồng trở lên.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Thu lợi bất chính 150.000.000 đồng trở lên.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Thu lợi bất chính 200.000.000 đồng trở lên.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 65,
+    "content": "Theo đồng chí, Thông tư số 143/2023/TT-BQP ngày 27/12/2023 của Bộ Quốc phòng quy định về nội dung gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quy định về quản lý báo chí trong Quân đội nhân dân Việt Nam.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Quy định về công tác kiểm tra, thanh tra, kiểm toán.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Quy định về xử lý kỷ luật trong Quân đội nhân dân Việt Nam.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Quy định về công tác đấu thầu, mua sắm.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 66,
+    "content": "Theo đồng chí, Quy định số 296-QĐ/TW ngày 30/5/2025 của BCH Trung ương Đảng khóa XIII đề cập vấn đề gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quy định về công tác xử lý kỷ luật trong Đảng.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "về công tác đấu tranh phòng, chống tham nhũng.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Quy định về công tác kiểm tra, giám sát và kỷ luật của Đảng.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Quy định về đấu tranh phòng, chống tiêu cực.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 67,
+    "content": "Theo Quy định số 296-QĐ/TW ngày 30/5/2025 của BCH Trung ương Đảng khóa XIII yề công tác kiểm tra, giám sát và kỷ luật của Đảng, hiện nay có những hình thức kỷ luật nào của Đảng đối vói đảng viên chính thức?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiển trách, cảnh cáo, khai trừ.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Khiển trách, cảnh cáo, cách chức (nếu có chức vụ), khai trừ.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Khiển trách, cảnh cáo, cách chức (nếu có chức vụ).",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Khiển trách, cảnh cáo, cách chức (nếu có chức vụ), khai trừ (trừ một số trường hợp đặc biệt).",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 68,
+    "content": "Theo Quy định số 296-QĐ/TW ngày 30/5/2025 của BCH Trung ưong Đảng khóa XIII về công tác kiểm tra, giám sát và kỷ luật của Đảng, hiện nay có nhũng hình thức kỷ luật nào của Đảng đối với đảng viên dự bị?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiến trách, cảnh cảo.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Khiển trách, cảnh cáo, khai trừ.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Khiển trách, cảnh cáo, cách chức (nếu có chức vụ).",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Khiển trách, cảnh cáo, cách chức (nếu có chức vụ), khai trừ.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 69,
+    "content": "Theo Quy định số 296-QĐ/TW ngày 30/5/2025 của BCH Trung ưong Đảng khóa XIII về công tác kiểm tra, giám sát và kỷ luật của Đảng, hiện nay có những hình thức kỷ luật nào của Đảng đối vói tổ chức đảng?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiển trách, cảnh cáo.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Cảnh cáo, giải tán",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Khiên trách, cảnh cảo, giải tán.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 70,
+    "content": "\"Chi bộ có thẩm quyền quyết định khiển trách, cảnh cáo đảng viên trong chi bộ (trừ trưòng hợp là cấp ủy viên các cấp, đảng viên thuộc diện cấp ủy cấp trên quản lý) vi phạm phẩm chất chính trị, tư tưỏng, đạo đức, lối sống, \"tự diễn biến\", \"tự chuyển hóa\", sinh hoạt đáng, thực hiện nhiệm vụ do chi bộ giao, nhiệm vụ đảng viên (trừ nhiệm vụ cấp trên giao)\" - Theo quy định hiện hành của Đảng, nội dung trên đúng hay sai?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Đúng.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Sai.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 71,
+    "content": "\"Ban thường yụ đảng ủy Cơ sở quyết định khiển trách, cảnh cáo đảng viên trong đảng bộ nhung không phải cấp ủy viên cùng cấp hoặc cán bộ thuộc diện cấp ủy cấp trên quản lý - Theo quy định hiện hành của Đảng, nội dung trên đúng hay sai?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Đúng.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Sai.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 72,
+    "content": "\"Ban thưÒHg vụ đảng ủy cấp trên trực tiếp Cơ sở quyết định khiển trách, cảnh cáo đảng viên trong đảng bộ kể cả cấp ủy viên cùng cấp hoặc cán bộ thuộc diện cấp ủy cấp trên quản lý.\" - Theo quy định hiện hành của Đảng, nội dung trên đúng hay sai?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Đúng.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Sai.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 73,
+    "content": "\"Đảng ủy cấp trên trực tiếp Cơ sở quyết định khiển trách, cảnh cáo đảng viên trong đảng bộ; cách chức cấp ủy viên cấp dưới nhưng không phải là cấp ủy viên cùng cấp hoặc cán bộ thuộc diện cấp ủy cấp trên quản lý. Khiển trách, cảnh cáo đối vói cấp ủy viên cùng cấp, cán bộ thuộc diện cấp ủy cấp trên quản lý vi phạm phẩm chất chính trị, tư tưởng, đạo đức, lối sống, sinh hoạt đảng, thực hiện nhiệm yụ do cấp ủy giao.\" - Theo quy định hiện hành của Đảng, nội dung trên đúng hay sai?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Đúng.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Sai.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 74,
+    "content": "Đồng chí cho biết, theo quy định hiện hành của Đảng, cấp ủy, ban thường vụ cấp ủy từ cấp Cơ sở trở lên có quyền kỷ luật tổ chức đảng cấp dưới không?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Không.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Có.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 75,
+    "content": "Theo đồng chí, tổ chức đảng bị kỷ luật khiển trách, cảnh cáo do cấp nào quyết định?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Do cấp ủy cùng cấp quyết định.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Do cấp ủy hoặc ban thường vụ cấp ủy cấp trên trực tiếp quyết định.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Do cấp ủy hoặc ban thường vụ cấp ủy cùng cấp quyết định.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Do ủy ban kiểm tra cấp trên trực tiếp quyết định.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 76,
+    "content": "Quy chế 1123/QC-VKHCNQS ngày 03/7/2025 của Viện Khoa học và Công nghệ quân sự, quy định thế nào về chế độ trực chỉ huy?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Chế độ trực chỉ huy được tổ chức từ cấp Viện KH&CNQS đến cấp phòng nghiên cứu.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Chế độ trực chỉ huy được tổ chức từ cấp Viện KH&CNQS đến đầu mối trực thuộc Viện.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Chế độ trực chỉ huy được tổ chức từ cấp Viện KH&CNQS đến cấp phòng nghiên cứu (trừ khối cơ quan Viện).",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 77,
+    "content": "Quy chế 1123/QC-VKHCNQS ngày 03/7/2025 của Viện Khoa học và Công nghệ quân sự, quy định thế nào về thành phần giao ban quân sự - chính trị tháng?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Thủ trưởng Viện KH&CNQS; trưởng, phố (bi thư) các cơ quan, đơn vị trực thuộc Viện; Trợ lý Ke hoạch tổng họp (Phòng Tham mưu); 01 trợ lý thuộc Tạp chỉ nghiên cứu KHCNQS và Ban Tài chính (nếu Tổng Biên tập, Trưởng ban Tài chính vẳng); thành phần khác do Giám đốc Viện triệu tập.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Thủ trưởng Viện KH&CNQS; trưởng, phó (bí thư) các cơ quan, đơn vị trực thuộc Viện; Trợ lý Kế hoạch tổng họp (Phòng Tham mưu).",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Thủ trưởng Viện KH&CNQS; trưởng, phó (bí thư) các cơ quan, đơn vị trực thuộc Viện; Trự lý Kế hoạch tổng họp, Trợ lý Chính trị các đơn vị; thành phần khác do Giám đốc Viện triệu tập.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Thủ trưởng Viện KH&CNQS; trưởng, phó (bí thư) các cơ quan trực thuộc Viện; thành phần khác do Giám đốc Viện triệu tập.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 78,
+    "content": "Quy chế 1123/QC-VKHCNQS ngày 03/7/2025 của Viện Khoa học và Công nghệ quân sự, quy định thế nào về chế độ tự phê bình và phê bình đối vói Thủ trưởng Viện KII&CNQS?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Mỗi tháng một lần (trước Hội nghị quân chính của Viện KH&CNQS).",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Mỗi quý một lần (trước Hội nghị quân chính của Viện KH&CNQS).",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Mỗi năm một lần (trước Hội nghị quấn chỉnh của Viện KH&CNQS).",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Sáu tháng một lần (trước Hội nghị quân chính của Viện KH&CNQS).",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 79,
+    "content": "Quy chế 1123/QC-VKHCNQS ngày 03/7/2025 của Viện Khoa học và Công nghệ quân sự, quy định thế nào về chế độ tự phê bình và phê bình đổi vói lãnh đạo, chỉ huy các CO’ quan, đon yị trực thuộc Viện?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Mỗi tháng một lần ở cấp mình.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Sáu tháng một lần ở cấp mình.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Ba tháng một lần ở cấp mình.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Mỗi năm một lần ở cấp mình.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 80,
+    "content": "Trong học tập, sinh hoạt, công tác bình thường, khi ở vị trí chủ trì hoặc phát biểu, quân nhân có phải thực hiện động tác chào không?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "vẫn phải thực hiện động tác chào.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Không phải thực hiện động tác chào.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Do ngưòi chủ trì thống nhất.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Chào hoặc không chào đều được.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 81,
+    "content": "Thủ truỏng từ cấp nào trở lên khi đến thăm, kiểm tra, dự lễ thì các cơ quan, đon vị thuộc quyền phảì tổ chức đón thân mật?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Thủ trưởng cơ quan, đon vị các cấp.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Thủ trưởng từ cấp trung đoàn hoặc tương đương trở lên.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Thủ trưởng từ cấp sư đoàn hoặc tương đương trở lên.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Theo chỉ đạo của cấp trên.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 82,
+    "content": "Khi tổ chức các hội nghị, nghi lỗ; trao, nhận thưỏng trong hội trường thì người làm công tác tổ chức, ngưòi trao, ngưòi nhận thưởng có phải đội mũ không?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Không phải đội mũ.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Có phải đội mũ.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Do người chủ trì thống nhất.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Cả ba phương án trên",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 83,
+    "content": "Khi cấp trên đang ngồi làm việc ở trong phòng, cấp dưói đến chào báo cáo thì cấp trên phải chào đáp lễ như thế nào ?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Đúng dậy chào bằng động tác.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Ngồi chào đáp lễ bằng lời.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Không phải chào đáp lễ.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Có thể đứng dậy chào bằng động tác hoặc ngồi chào đáp lễ bằng lòi.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 84,
+    "content": "Khi chào báo cáo cấp trên, cấp trên ra chỉ thị “Được” thì người chào báo cáo có phải nói “Rõ” không?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "vẫn phải nói “Rõ”.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Có thể trả lời bằng nội dung khác.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Không phải nói “Rõ”.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Tùy từng hội nghị.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 85,
+    "content": "Khi tổ chức các nghi lễ trong Quân đội, ngưòi làm công tác tổ chức phải báo cáo cấp trên (kể cả vói cấp trên trực tiếp) như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Không phải giới thiệu họ tên, chức vụ, đơn vị.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Phải giới thiệu đầy đủ họ tên, chức vụ, đơn vị mình và trên một cấp.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Phải giới thiệu họ tên, chức vụ và đơn vị cấp mình.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Phải giới thiệu họ tên, cấp bậc, chức vụ và đơn vị.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 86,
+    "content": "Trước khi hội họp, giao ban, khi cấp trên đến, quân nhân đứng dậy và chỉ thực hiện động tác chào khi nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Trong mọi trường hợp.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Không phải chào.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Khi cấp trên đến bắt tay.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Do quy chế của đơn vị thống nhất thực hiện.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 87,
+    "content": "Đồng chí cho biết quân nhân có bao nhiêu chức trách?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Có 10 chức trách.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Có 11 chức trách,",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Có 12 chức trách.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Có 13 chức trách.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 88,
+    "content": "Nghị định số 123/2020/NĐ-CP ngày 19/10/2020 của Chính phủ quy định về nội dung gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quy đinh vê hóa đơn, chứng từ.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Quy định về công tác mua sắm vật tư, trang thiết bị.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Quy định về công tác đấu thầu trong Quân đội.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Quy định xử phạt vi phạm hành chính về thuế và hóa đon.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 89,
+    "content": "Nghị định số 125/2020/NĐ-CP ngày 19/10/2020 của Chính phủ quy định về nội dung gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quy định về hóa đơn, chứng từ.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Quy định xử phạt vỉ phạm hành chính về thuế và hóa đơn.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Quy định về công tác đấu thầu trong Quân đội.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Quy định về công tác mua sắm vật tư, trang thiết bị",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 90,
+    "content": "Đồng chí hãy nêu tên Quy định 144-QD/TW ngày 09/5/2024 của Bô Chính tri?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quy định những điều đảng viên không được làm.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Quy định chuẩn mực đạo đức cách mạng của cản bộ, đảng viên trong giai đoạn mới.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Quy định trách nhiệm nêu gương của đội ngũ cán bộ các cấp.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Quy định tiêu chí đánh giá đạo đức, lối sống của cán bộ, đảng viên.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 91,
+    "content": "Quy định 144-QD/TW ngày 09/5/2024 của Bộ Chính trị có bao nhiêu điều?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "3 Điều.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "4 Điều,",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "5 Điều.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "6 Điều.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 92,
+    "content": "Nội dung Điều 3 của Quy định 144-QD/TW ngày 09/5/2024 của Bộ Chính trị là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Bản lĩnh, đối mới, sáng tạo, hội nhập.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Yêu nước, tôn trọng Nhân dân, tuyệt đối trung thành với Đảng, với Tổ quốc.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Cần, kiệm, liêm, chính, chí công vô tư.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Đoàn kết, kỷ cương, tình thương, trách nhiệm.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 93,
+    "content": "Theo Quy định 144-QD/TW ngày 09/5/2024 của Bộ Chính trị: “Quản lý, sử dụng tài sản công đúng mục đích, đúng quỵ định; tiết kiệm và hiệu quả; chống xa hoa, lãng phí thòi gian, tiền bạc, công sức và các nguồn lực vật chất khác của tập thể và cá nhân” là tiêu chí đánh giá chuẩn mục đạo đức nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Bản lĩnh, đổi mới, sáng tạo, hội nhập.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Yêu nước, tôn trọng Nhân dân, tuyệt đối trung thành với Đảng, vói Tổ quốc.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Cần, kiệm, liêm, chính, chí công vô tư.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Đoàn kết, kỷ cương, tình thương, trách nhiệm.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 94,
+    "content": "Theo Quy định 144-QĐ/TW ngày 09/5/2024 của Bộ Chính trị: “Sống có nghĩa tình, chân thành, thương yêu, đối xử, giúp đỡ đồng chí, đồng nghiệp và mọi người theo lẽ phải, phù hợp vói đạo lý dân tộc, cùng nhau tiến bộ” là tiêu chí đánh giá chuẩn mực đạo đức nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Bản lĩnh, đổi mới, sáng tạo, hội nhập.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Yêu nước, tôn trọng Nhân dân, tuyệt đối trung thành với Đảng, với Tổ quốc.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Cần, kiệm, liêm, chính, chí công vô tư.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Đoàn kêt, kỷ cương, tình thương, trách nhiệm.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 95,
+    "content": "Theo Quy định 144-QĐ/TW ngày 09/5/2024 của Bộ Chính trị: “Tích cực vận động, thuyết phục gia đình, ngưòi thân chấp hành tốt chủ trương, đường lối của Đảng, chỉnh sách, pháp luật của Nhà nước” là tiêu chỉ đánh giá chuẩn mực đạo đức nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Bản lĩnh, đổi mới, sáng tạo, hội nhập.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Yêu nước, tôn trọng Nhân dân, tuyệt đối trung thành với Đảng, với Tổ quốc.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Gương mẫu, khiêm tổn, tu dưỡng rèn luyện, học tập suốt đời.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Đoàn kết, kỷ cương, tình thương, trách nhiệm.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 96,
+    "content": "Theo đồng chí trước khi Bộ Chính trị ban hành Quy định 144- QĐ/TW ngày 09/5/2024, đã có quy định riêng nào về chuẩn mực đạo đức cách mạng?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quy định 37 và 69.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Đây là lần đầu tiên Đảng ta ban hành một quy định riêng về chuẩn mực đạo đức cách mạng.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Quy định 37.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Quy định 69.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 97,
+    "content": "Tiêu chí số 384-TC/ĐU ngày 02/6/2022 về phát huy phẩm chất “Bộ đội Cụ Hồ”, ldên quyết chống chủ nghĩa cá nhân trong tình hình mói của cán bộ, nhân viên, HSQ-BS Viện KH&CNQS quy định bao nhiêu nội dung chung cho các đối tượng trong Viện?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Có 4 nội dung.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Có 5 nội dung",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "CÓ 6 nội dung.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Có 7 nội dung.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 98,
+    "content": "Tiêu chí số 384-TC/ĐU ngày 02/6/2022 về phát huy phẩm chất “Bộ đội Cụ HỒ”, kiên quyết chống chủ nghĩa cá nhân trong tình hình mói của cán bộ, nhân viên, HSQ-BS Viện KH&CNQS đưọc quy định cho bao nhiêu đối tuợng cụ thể trong Viện?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Quy định cho 3 đối tượng cụ thể.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Quy định cho 4 đối tượng cụ thể.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Quy định cho 5 đối tượng cụ thể.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Quy định cho 6 đổi tượng cụ thể.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 99,
+    "content": "Tiêu chí số 3S4-TC/ĐU ngày 02/6/2022 về phát huy phẩm chất “Bộ đội Cụ Hồ”, kiên quyết chống chủ nghĩa cá nhân trong tình hình mói của cán bộ, nhân viên, HSQ-BS Viện KII&CNQS quy định có bao nhiêu biểu hiện chủ nghĩa cá nhân cần tránh?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Có 8 biểu hiện của chủ nghĩa cá nhân mà cán bộ, nhân viên, HSQ-BS cần tránh.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Có 9 biểu hiện của chủ nghĩa cá nhân mà cán bộ, nhân viên, HSQ-BS càn tránh.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Có 10 biểu hiện của chủ nghĩa cả nhân mà cán bộ, nhấn viên, HSQ-BS cần tránh.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Có 5 biểu hiện của chủ nghĩa cá nhân mà cán bộ, nhân viên, HSQ-BS cần tránh.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 100,
+    "content": "Theo đồng chí, Chỉ thị 05-CT/TW ngày 15/5/2016 của Bộ Chính trị về đẩy mạnh học tập và làm theo tư tuỏng, đạo đức, phong cách Hồ Chí Minh, hiện nay còn thực hiện không ?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Không còn thực hiện nữa.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Đã được thay thế bằng Kết luận số 01-KL/TW ngày 18/5/2021 của Bộ Chính trị.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Đang tiếp tục thực hiện.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 101,
+    "content": "Chỉ thị số 87-CT/QUTW ngày 08/7/2016 của Thưòng vụ QUTW, xác định lãnh đạo, chỉ đạo chặt chẽ việc học tập và làm theo tư tưỏng, đạo đức, phong cách Hồ Chí Minh theo phưong châm nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Trên trước, dưới sau; trong trước, ngoài sau; học tập đi đôi với làm theo.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Học tập đi đôi với làm theo, chú trọng việc làm theo thông qua hoạt động hằng ngày.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Trên trước, dưới sau; trong trước, ngoài sau; học tập đi đôi với làm theo, chủ trọng việc làm theo bằng hành động cụ thê.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Trên trước, dưới sau; ngoài trước, trong sau.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 102,
+    "content": "Nghị quyết số 847-NQ/QUTW ngày 28/12/2021 của Quân ủy Trung Ương xác định phải thực hiện tốt phương châm nào dưói đây?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Đảng viên đi trước, làng nước theo sau.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Trên làm gương mẫu mực, dưới tích cực làm theo.",
+        "isCorrect": true
+      },
+      {
+        "label": "C",
+        "text": "Trên trước, dưới sau, trong trước, ngoài sau.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Xây trước, chống sau.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 103,
+    "content": "Xây dựng đội ngũ cán bộ Quân đội theo tinh thần “7 dám” đưọc cố Tổng Bí thư Nguyễn Phú Trọng khái quát, gồm những nội dung gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Dám nghĩ, dám nói, dám làm, đảm chịu trách nhiệm, dám đôi mới, sáng tạo, dám đương đầu với khó khăn, thử thách và dám hành động vì lợi ích chung.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Dám nghĩ, đám nói, dám làm, dám chịu trách nhiệm, dám nhận nhiệm vụ khó, dám đương đầu với khó khăn, thử thách và dám hành động vì lợi ích chung.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Dám nghĩ, dám nói, dám làm, dám chịu trách nhiệm, dám đoi mói, dám đương đầu vói khó khăn, thử thách và dám hy sinh lợi ích cá nhân.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 104,
+    "content": "Một trong những chuẩn mực “Bộ đội Cụ Hồ” thòi kỳ mói được xác định trong Chỉ thị số 855-CT/QUTW ngày 12/8/2019 của Thường vụ QUTW là gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Bản lĩnh chính trị vững vàng, động cơ trong sáng, trách nhiệm cao.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Trung thành với chủ nghĩa Mác - Lênin, tư tưởng Hồ Chí Minh, hoàn thành tốt nhiệm vụ được giao.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Bản lĩnh chính trị vững vàng, trung thành vói sự nghiệp cách mạng của Đảng.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Trung thành với sự nghiệp cách mạng của Đảng, sẵn sàng nhận và hoàn thành mọi nhiệm vụ được giao.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 105,
+    "content": "Một trong những chuẩn mực “Bộ đội Cụ Hồ” thòi kỳ mói được xác định trong Chỉ thị số 855-CT/QUTW ngày 12/8/2019 của Thường vụ QUTW ià gì?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tích cực tăng gia sản xuất, thực hành tiết kiệm, chống tiêu cực.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Đời tư trong sáng, cuộc sống riêng giản dị.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Có văn hóa, trì thức khoa học, trình độ quân sự, năng lực, phương pháp, tác phong công tác và sức khỏe tắt đáp ủng yêu cầu nhiệm vụ.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Khiêm tốn, gần gũi, tôn trọng cấp dưới, thương yêu chiến sĩ.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 106,
+    "content": "Theo Quy chế Giáo dục chính tri trong QĐND&DQTV Việt Nam (Quy chế 438), đâu là hình thức giáo dục chính trị tại đon vị CO' sở ?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Học tập chính trị; nghiên cứu chuyên đề của SQ, QNCN.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Sinh hoạt chính trị, tư tưởng; thông báo chính trị - thời sự; đọc báo, nghe đài, xem truyền hình.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Ngày chính trị văn hóa tinh thần ở cơ sở; học tập chỉnh trị qua mạng máy tính nội bộ.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Cả ba đáp án trên.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 107,
+    "content": "Theo Quy chế Giáo dục chính trị trong QĐND&DQTV Việt Nam (Quy chế 438), SQ, QNCN, CNVQP và LĐHĐ mỗi tháng đưọc nghe thông báo chính trị thòi sự theo chuyên đề mấy lần?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "01 lần",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "02 lần",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "03 lần",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "04 lần",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 108,
+    "content": "Theo Quy chế Giáo dục chính trị trong QĐND&DQTV Việt Nam (Quy chế 438), ngày chính trị và văn hóa tinh thần ở cơ sở được quy định như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Tổ chức từ cấp đại đội đến cấp trung đoàn, lữ đoàn và tương đương, mỗi tháng hai lần, mỗi lần 1/2 ngày (04 giờ) vào thứ năm của tuần 2 và tuần 4.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Tổ chức từ cấp đại đội đến cấp trung đoàn, lữ đoàn và tương đương, mỗi tháng hai lần, mỗi lần 1/2 ngày (04 giờ) vào vào thứ sáu của tuần 2 và tuần 4.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Tổ chức từ cấp đại đội đến cấp trung đoàn, lữ đoàn và tương đưong, mỗi thảng một lần, mỗi lần 1/2 ngày (04 giờ) vào thứ 5 tuần cuối tháng.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Tổ chức từ cấp đại đội đến cấp trung đoàn, lữ đoàn và tương đương, mỗi tháng bốn lần, mỗi lần 1/2 ngày (04 giờ) vào thứ 5 hàng tuần.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 109,
+    "content": "Mục tiêu tăng cưòng quốc phòng, an ninh, bảo vệ vững chắc Tổ quốc Viêt Nam XHCN đươc Đai hôi XIII của Đảng xác đinh như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Bảo vệ vững chắc độc lập, chủ quyền, thống nhất, toàn vẹn lãnh thổ của Tổ quốc, bảo vệ Đảng, Nhà nước, nhân dân, chế độ XHCN, nền văn hóa và lợi ích quốc gia - dân tộc.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Giữ vững môi trường hòa bình, ổn định chính trị, an ninh quốc gia, an ninh con ngưòi.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Xây dựng xã hội trật tự, kỷ cương, an toàn, lành mạnh để phát triển đất nước theo định hướng XHCN.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Cả 3 đáp án trên.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 110,
+    "content": "Đối tác của Việt Nam trong tình hình mói được Đảng ta xác định như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Những ai tôn trọng độc lập, chủ quyền, xây dựng mối quan hệ hợp tác kinh té bình đẳng, cùng có lợi với Việt Nam đều là đối tác.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Những ai tôn trọng độc lập, chủ quyền, xây dụng mối quan hệ hợp tác về kinh tế, quân sự bình đẳng vói Việt Nam đều là đối tác.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Những ai tôn trọng độc lập, chủ quyền, thiết lập vả mở rộng quan hệ hữu nghị hợp tác bình đẳng, cùng có lợi với Việt Nam đều là đối tác.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Những ai tôn trọng độc lập, chủ quyền, xây dựng mối quan hệ đồng minh bền vững, sẵn sàng tương trợ và họp tác bình đẳng, cùng có lợi với Việt Nam đều là đối tác.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 111,
+    "content": "Đối tưọng của Việt Nam trong tình hình mói được Đảng ta xác định như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Bất kỳ thế lực nào có âm mưu và hành động chổng phá mục tiêu của nước ta trong sự nghiệp xây dụng và bảo vệ Tổ quốc, lật đổ chế độ xã hội chủ nghĩa, xâm phạm độc lập, chủ quyền, lọi ích quốc gia - dân tộc Việt Nam đều là đối tượng của nước ta.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Bất kỳ thế lực nào có âm mưu và hành động chống phá mục tiêu của nước ta trong sự nghiệp xây dựng và bảo vệ Tổ quốc, xâm phạm chủ quyền, lợi ích quốc gia - dân tộc Việt Nam đều là đối tượng của nước ta.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Bất kỳ thế lực nào có hành động chống phá mục tiêu của nước ta trong sự nghiệp xây dựng chế độ XHCN đều là đối tượng của nước ta.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Bất kỳ thế lực nào có âm mưu lật đổ chế độ XHCN, xâm phạm chủ quyền, lợi ích quốc gia của Việt Nam đều là đối tượng của nước ta.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 112,
+    "content": "Theo Quy định số 69-QĐ/TVY ngày 06/7/2022 của Bộ Chính trị, trường họp đảng viên khai không đúng hoặc mua, bán, sử dụng, tặng, cho văn bằng, chứng chỉ, chứng nhận, xác nhận giả hoặc không họp pháp thì bị xử lý kỷ luật bằng hình thức nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiển trách.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Cảnh cáo.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Cách chức (nếu có chức vụ).",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Khai trừ.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 113,
+    "content": "Theo Quy định số 69-QD/TW ngày 06/7/2022 của Bộ Chính trị, trưòng họp đảng viên thiếu trách nhiệm trong quản lý, giáo dục dẫn đến có VỢ (chồng), con hoặc cấp dưói trực tiếp phạm tội thì bị xử lý kỷ luật bằng hình thức nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiển trách.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Cảnh cáo.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Cách chức (nếu có chức vụ).",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Khai trừ.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 114,
+    "content": "Theo Quy định số 69-QB/TW ngày 06/7/2022 củã Bộ Chính trị, truòng họp đảng viên viết đon tố cáo giấu tên, mạo tên. Tham gia cùng người khác viết, soạn thảo, ký tên trong cùng một đơn tố cáo. Gửi, tán phát đơn tố cáo đến nhũng nơi không có thẩm quyền giải quyết thì bị xử lý kỷ luật bằng hình thức nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Cách chức (nếu có chức vụ).",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Cảnh cáo.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Khiến trách.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Khai trừ!",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 115,
+    "content": "Theo Quy định số 69-QD/TW ngày 06/7/2022 của Bộ Chính trị, trường họp đảng viên tố chức giao lưu, liên hoan, gặp mặt để tặng, nhận quà với động cơ vụ lọi thì bị xử lý kỷ luật bằng hình thức nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiển trách.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Cảnh cáo.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Cách chức (nếu có chức vụ).",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Khai trừ.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 116,
+    "content": "Theo Quy định số 69-QĐ/TYV ngày 06/7/2022 của Bộ Chính trị, trường họp đảng viên chủ mưu, khỏi xướng, tổ chức đánh bạc dưói mọi hình thức hoặc đã bị xử lý về hành vi đánh bạc nhung tiếp tục tái phạm thì bị xử lý kỷ luật bằng hình thức nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiển trách",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Cảnh cáo.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Cách chức (nếu có chức vụ).",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Khai trừ.",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 117,
+    "content": "Theo Quy định số 69-QD/TW ngày 06/7/2022 của Bộ Chính trị, trưòng họp đảng viên tiết lộ tài liệu, kết quả nghiên cứu khoa học và công nghệ thuộc danh mục bí mật nhà nước; không trung thực trong hoạt động khoa học và công nghệ thì bị xử lý kỷ luật bằng hình thức nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Khiển trách",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Cảnh cáo",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Cách chức",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Khai trừ",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "number": 118,
+    "content": "Chế độ ra nghị quyết của chi bộ cơ sở thực hiện như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Ra nghị quyết lãnh đạo toàn diện năm, 6 tháng cuối năm, hằng tháng.",
+        "isCorrect": false
+      },
+      {
+        "label": "B",
+        "text": "Ra nghị quyết lãnh đạo toàn diện năm, 6 tháng cuối năm, hằng tháng ra kết luận.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Ra nghị quyết lãnh đạo toàn diện năm, hằng tháng.",
+        "isCorrect": true
+      },
+      {
+        "label": "D",
+        "text": "Ra nghị quyết lãnh đạo toàn diện năm, hằng tháng ra kết luận.",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 119,
+    "content": "Chi bộ (kể cả chi bộ cơ sở) có chế độ họp đinh kỳ như thế nào?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Mỗi tháng một lần; họp bất thường khi cần",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Hai tháng một lần.",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Mỗi tháng một lần.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Sáu tháng một lần; họp bất thường khi cần",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "number": 120,
+    "content": "Để việc học tập và làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh thòi gian tói đạt hiệu quả thiết thực cần phải quán triệt, tập trung làm tốt nội dung nào sau đây?",
+    "choices": [
+      {
+        "label": "A",
+        "text": "Học tập, làm theo Bác và nêu gưong của cán bộ, đảng viên.",
+        "isCorrect": true
+      },
+      {
+        "label": "B",
+        "text": "Học tập, làm theo Bác và nêu gương của cán bộ chủ chốt,",
+        "isCorrect": false
+      },
+      {
+        "label": "C",
+        "text": "Học tập, làm theo Bác và tăng cường công tác tuyên truyền.",
+        "isCorrect": false
+      },
+      {
+        "label": "D",
+        "text": "Học tập, làm theo Bác và tăng cường công tác tư tưởng.",
+        "isCorrect": false
+      }
+    ]
+  });
+}
+  return a;
+})();
+
+/* ====== STATE ====== */
+let mode = ""; // "practice" hoặc "exam"
+let currentSet = []; // array of question objects currently shown
+
+/* ====== DOM ====== */
+const loginCard = document.getElementById("loginCard");
+const menuCard = document.getElementById("menuCard");
+const examCard = document.getElementById("examCard");
+const quizCard = document.getElementById("quizCard");
+const questionsContainer = document.getElementById("questionsContainer");
+const quizTitle = document.getElementById("quizTitle");
+const submitExamBtn = document.getElementById("submitExamBtn");
+const backMenuBtn = document.getElementById("backMenuBtn");
+const loginMsg = document.getElementById("loginMsg");
+
+/* ====== AUTH ====== */
+document.getElementById("loginBtn").addEventListener("click", ()=>{
+  const u = document.getElementById("username").value.trim();
+  const p = document.getElementById("password").value.trim();
+  if(u===USER && p===PASS){
+    loginMsg.textContent = "";
+    loginCard.classList.add("hidden");
+    menuCard.classList.remove("hidden");
+    document.getElementById("username").value = "";
+    document.getElementById("password").value = "";
+  } else {
+    loginMsg.textContent = "Sai tài khoản hoặc mật khẩu.";
+  }
+});
+document.getElementById("logoutBtn").addEventListener("click", ()=>{
+  menuCard.classList.add("hidden");
+  loginCard.classList.remove("hidden");
+});
+
+/* ====== NAVIGATION ====== */
+document.getElementById("practiceBtn").addEventListener("click", ()=> {
+  mode = "practice";
+  currentSet = allQuestions.slice(0, TOTAL); // copy
+  menuCard.classList.add("hidden");
+  examCard.classList.add("hidden");
+  renderQuestions();
+});
+document.getElementById("examMenuBtn").addEventListener("click", ()=> {
+  menuCard.classList.add("hidden");
+  examCard.classList.remove("hidden");
+});
+document.getElementById("backToMenuFromExam").addEventListener("click", ()=> {
+  examCard.classList.add("hidden");
+  menuCard.classList.remove("hidden");
+});
+document.querySelectorAll('#examCard button[data-set]').forEach(btn=>{
+  btn.addEventListener("click", (e)=>{
+    const setNum = parseInt(btn.getAttribute("data-set"),10) || 1;
+    mode = "exam";
+    const start = (setNum-1)*PER_SET;
+    currentSet = allQuestions.slice(start, start+PER_SET);
+    examCard.classList.add("hidden");
+    renderQuestions(`Đề ${setNum} (${PER_SET} câu)`);
+  });
+});
+backMenuBtn.addEventListener("click", ()=> {
+  // clear and go back
+  clearQuiz();
+  quizCard.classList.add("hidden");
+  examCard.classList.add("hidden");
+  menuCard.classList.remove("hidden");
+});
+submitExamBtn.addEventListener("click", ()=> {
+  if(mode==="exam") gradeExam();
+});
+
+/* ====== RENDER ====== */
+function clearQuiz(){
+  // remove existing content and reset controls
+  questionsContainer.innerHTML = "";
+  quizTitle.textContent = "";
+  submitExamBtn.classList.add("hidden");
+}
+
+function renderQuestions(title){
+  clearQuiz();
+  quizCard.classList.remove("hidden");
+  quizTitle.textContent = title || (mode==="practice" ? "Ôn luyện — 120 câu" : "Kiểm tra");
+  // Show/hide submit button
+  submitExamBtn.classList.toggle("hidden", mode !== "exam");
+
+  // Build fragment to avoid excessive reflows
+  const frag = document.createDocumentFragment();
+
+  currentSet.forEach((q, idx) => {
+    // wrapper
+    const qWrap = document.createElement("div");
+    qWrap.className = "question";
+
+    // head
+    const head = document.createElement("div");
+    head.className = "q-head";
+    head.textContent = `Câu ${idx+1}`;
+    qWrap.appendChild(head);
+
+    // body
+    const body = document.createElement("div");
+    body.className = "q-body";
+    const p = document.createElement("div");
+    p.textContent = q.content;
+    body.appendChild(p);
+
+    // choices
+    const choices = document.createElement("div");
+    choices.className = "choices";
+
+    q.choices.forEach((c, cIdx) => {
+      const label = document.createElement("label");
+      // input with unique name per mode & idx
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = `${mode}_q_${idx}`; // practice_q_0  or exam_q_0
+      input.value = c.label;
+      input.id = `${mode}_q_${idx}_c_${cIdx}`;
+
+      // When practice: immediate feedback on change
+      if(mode === "practice"){
+        input.addEventListener("change", ()=> {
+          // remove previous highlights for this question
+          const siblingLabels = choices.querySelectorAll("label");
+          siblingLabels.forEach(l=> l.classList.remove("label-correct","label-wrong"));
+          // highlight current label
+          if(c.isCorrect) label.classList.add("label-correct");
+          else label.classList.add("label-wrong");
+        });
+      }
+
+      // For exam mode we do nothing at change (will grade on submit)
+      const spanText = document.createElement("span");
+      spanText.className = "label-text";
+      spanText.textContent = `${c.label}. ${c.text}`;
+
+      label.appendChild(input);
+      label.appendChild(spanText);
+      choices.appendChild(label);
+    });
+
+    body.appendChild(choices);
+    qWrap.appendChild(body);
+    frag.appendChild(qWrap);
+  });
+
+  questionsContainer.appendChild(frag);
+
+  // scroll to top of quiz
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+/* ====== GRADING EXAM ====== */
+function gradeExam(){
+  let score = 0;
+  const qDivs = questionsContainer.querySelectorAll(".question");
+  qDivs.forEach((qDiv, idx) => {
+    const selected = qDiv.querySelector(`input[name="exam_q_${idx}"]:checked`);
+    const labels = qDiv.querySelectorAll("label");
+    // mark correct label(s)
+    currentSet[idx].choices.forEach((c, cIdx)=>{
+      const lbl = labels[cIdx];
+      if(c.isCorrect){
+        lbl.classList.add("label-correct");
+      }
+      // if user selected and it's wrong -> mark wrong
+      if(selected && selected.value === c.label && !c.isCorrect){
+        lbl.classList.add("label-wrong");
+      }
+    });
+    // count score
+    if(selected){
+      const selChoice = currentSet[idx].choices.find(x => x.label === selected.value);
+      if(selChoice && selChoice.isCorrect) score++;
+    }
+    // disable all inputs in this question to lock answers
+    qDiv.querySelectorAll("input").forEach(i => i.disabled = true);
+  });
+
+  // show result (simple alert + display at top)
+  quizTitle.textContent = `Kết quả: ${score} / ${currentSet.length}`;
+  // also scroll to bottom so user sees marked items
+  setTimeout(()=> window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth'}), 80);
+}
+
+/* ====== INITIALIZE ====== */
+// Show login at first
+loginCard.classList.remove("hidden");
+menuCard.classList.add("hidden");
+examCard.classList.add("hidden");
+quizCard.classList.add("hidden");
+
+</script>
+</body>
+</html>
